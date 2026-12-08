@@ -12,6 +12,15 @@ Design contract:
 """
 
 from . import versioning
+from .config import DEFAULT_PROPOSAL_THRESHOLD, get_proposal_threshold
+from .proposals import LoadedProposal, ProposalRepository
 from .repository import CardRepository
 
-__all__ = ["CardRepository", "versioning"]
+__all__ = [
+    "DEFAULT_PROPOSAL_THRESHOLD",
+    "CardRepository",
+    "LoadedProposal",
+    "ProposalRepository",
+    "get_proposal_threshold",
+    "versioning",
+]

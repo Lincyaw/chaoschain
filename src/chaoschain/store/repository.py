@@ -135,7 +135,7 @@ class CardRepository:
         target = target_dir / f"{card.id}.yaml"
         with target.open("w") as f:
             yaml.safe_dump(
-                card.model_dump(by_alias=True, exclude_none=True),
+                card.model_dump(mode="json", by_alias=True, exclude_none=True),
                 f,
                 sort_keys=False,
                 allow_unicode=True,

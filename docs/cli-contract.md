@@ -19,6 +19,14 @@ chaoschain
 ├── library stats
 ├── library chains           (--max-hops)
 ├── library search           (--emits, --observes, --text)
+├── proposal new <file>      (--no-commit)
+├── proposal list            (--status open|applied|rejected|superseded)
+├── proposal get <pid>
+├── proposal endorse <pid>   (--source, --observed-at, --chaos-run-id,
+│                             --confirmed-in-chaos / --not-confirmed,
+│                             --note, --no-commit)
+├── proposal apply <pid>     (--no-commit; needs --yes)
+├── proposal reject <pid>    (--reason, --no-commit; needs --yes)
 ├── vocab list
 ├── vocab show <predicate>
 ├── version
@@ -63,7 +71,7 @@ give clean info/errors.
 | 3    | Not found (unknown card id, missing file path).                     |
 | 4    | Permission / `--read-only` violation.                               |
 | 5    | Conflict (`card add` to existing id without `--force`).             |
-| 6    | Refused for safety (destructive op without `--yes`).                |
+| 6    | Refused for safety (destructive op without `--yes`, or proposal apply below threshold). |
 | 7    | Environment error (cards root missing, git unavailable).            |
 | 10   | Validation error (schema rejection).                                |
 | 11   | Git operation failed (other than unavailable).                      |
@@ -123,6 +131,27 @@ Defined as named constants in `chaoschain.exit_codes`.
 {"predicate":"app_resource.connection_pool.exhausted","valid":true,"resource_class":"app_resource","object":"connection_pool","operation":"exhausted","modifier":null}
 {"predicate":"foo.bar.baz","valid":false,"error":"..."}
 
+// proposal new
+{"action":"new","id":"PR-0001","kind":"amend","target":"FC-0001","title":"...","status":"open","created_at":"...","endorsements":0,"distinct_sources":0,"distinct_confirmed_sources":0,"path":"proposals/open/PR-0001.yaml","committed":true|false,"commit":null}
+
+// proposal list
+{"proposals":[{"id":"PR-0001","kind":"amend","target":"FC-0001","title":"...","status":"open","created_at":"...","endorsements":N,"distinct_sources":N,"distinct_confirmed_sources":N}]}
+
+// proposal get
+{"proposal":{...full body...},"path":"proposals/open/PR-0001.yaml"}
+
+// proposal endorse
+{"action":"endorse",...same summary fields as list...,"path":"...","committed":...,"commit":...}
+
+// proposal apply
+{"action":"apply","id":"PR-0001","kind":"amend","target":"FC-0001","card_path":"cards/...","card_commit":"...","proposal_path":"proposals/_applied/PR-0001.yaml","proposal_commit":"...","card_id":"FC-0001"}
+
+// proposal apply --dry-run
+{"action":"apply","id":"PR-0001","kind":"amend","target":"FC-0001","would_apply":true,"threshold":N,"confirmed_sources":["src1","src2"]}
+
+// proposal reject
+{"action":"reject","id":"PR-0001","path":"proposals/_rejected/PR-0001.yaml","committed":...,"commit":...}
+
 // version
 {"name":"chaoschain","version":"0.1.0","schema_versions":{"fault_card":1}}
 
@@ -137,6 +166,37 @@ Defined as named constants in `chaoschain.exit_codes`.
 ## Environment variables
 
 * `CHAOSCHAIN_CARDS_ROOT` — fallback for `--cards-root` (CLI flag wins).
+* `CHAOSCHAIN_PROPOSAL_THRESHOLD` — minimum distinct *confirmed-in-chaos*
+  endorsements required for `proposal apply`. Overrides `chaoschain.toml`.
+  Default 2.
+
+## Proposal model
+
+Proposals live as a sibling to `cards/`:
+
+```
+proposals/
+  open/         — accepting endorsements, not yet applied
+  _applied/     — frozen, kept for audit
+  _rejected/    — frozen, kept for audit
+  _superseded/  — replaced by a later proposal
+```
+
+A proposal is a YAML document with `id`, `kind` (`amend` / `new` /
+`deprecate`), `target` (FC id), `title`, `rationale`, `created_at`,
+`patch` (mapping merged into the target on apply, or full card body for
+`kind=new`), `evidence[]`, and `endorsements[]`. See
+`src/chaoschain/schemas/proposal.py` for the authoritative schema.
+
+The apply gate is `len(distinct_confirmed_sources) >= threshold`. The
+threshold resolves env > `[proposals].threshold` in `chaoschain.toml` >
+default 2. Endorsements are de-duplicated by `source` on write — the
+same source endorsing again updates rather than stacks.
+
+`amend` patch semantics: nested dicts merge; lists are *replaced*, not
+concatenated. The patch must not change the card's `id`. `evidence[]`
+that should remain is restated in the patch (the proposal file itself
+preserves the audit trail).
 
 ## Stability
 

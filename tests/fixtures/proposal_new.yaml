@@ -1,0 +1,40 @@
+id: PR-0002
+kind: new
+target: FC-9200
+title: "thread-pool starvation on cold-start"
+rationale: |
+  Observed three times across canary deploys; classic concurrency starvation
+  pattern not yet captured in the library.
+created_at: "2026-05-07"
+patch:
+  id: FC-9200
+  name: "Thread-pool starvation on cold-start"
+  schema_version: 1
+  defect:
+    class: concurrency
+    subclass: starvation
+    mechanism: |
+      On cold-start, the thread pool's core size is below the burst of
+      synchronous initialization tasks; non-init traffic queues behind
+      them until the pool grows.
+  activation:
+    required:
+      - "process restart"
+      - "warmup-phase synchronous init"
+    timescale: seconds
+  observable:
+    metrics:
+      - predicate: latency.p99.degraded
+    detection_difficulty: medium
+  downstream_effects:
+    - predicate: error_rate.timeout.amplified
+      confidence: high
+      delay: seconds
+  evidence:
+    - source: "fixture"
+      type: experiment
+      human_reviewed: true
+evidence:
+  - source: "fixture-proposal-evidence"
+    type: experiment
+    human_reviewed: true

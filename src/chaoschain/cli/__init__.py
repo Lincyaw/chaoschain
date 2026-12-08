@@ -2,6 +2,7 @@
 
   card     CRUD + history over individual fault cards
   library  aggregate views (stats, chains, search)
+  proposal gated change requests (new/endorse/apply/reject)
   vocab    controlled predicate vocabulary
   version  build identity
   dump-schema  machine-readable command tree
@@ -21,6 +22,7 @@ from ._common import STATE, OutputFormat, resolve_cards_root
 from .card import card_app
 from .library import library_app
 from .meta import dump_schema, version
+from .proposal import proposal_app
 from .vocab import vocab_app
 
 app = typer.Typer(
@@ -32,6 +34,7 @@ app = typer.Typer(
 
 app.add_typer(card_app, name="card", help="CRUD + history for individual cards.")
 app.add_typer(library_app, name="library", help="Aggregate views: stats, chains, search.")
+app.add_typer(proposal_app, name="proposal", help="Gated change requests against the library.")
 app.add_typer(vocab_app, name="vocab", help="Controlled predicate vocabulary.")
 app.command("version", help="Print build identity.")(version)
 app.command("dump-schema", help="Emit the full command tree as JSON.")(dump_schema)

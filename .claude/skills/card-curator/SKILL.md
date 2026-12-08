@@ -53,6 +53,34 @@ later."
    (e.g., "card added but reproducibility unconfirmed; needs chaos
    experiment").
 
+## Workflow when revising an existing card
+
+Once a card is in the library, **prefer the proposal flow over a direct
+`card add --force` overwrite**. The proposal mechanism enforces the
+quality bar you'd otherwise apply by hand: independent corroboration
+plus chaos confirmation before knowledge changes.
+
+1. `uv run chaoschain proposal new <yaml>` — file a change request.
+   Use `kind: amend` for an edit, `kind: new` if you ended up needing a
+   companion card, or `kind: deprecate` to remove. Patch semantics are
+   nested-merge for dicts, *replace* for lists.
+2. `uv run chaoschain proposal endorse PR-NNNN --source <id> --confirmed-in-chaos`
+   — record an independent reproduction. Endorsements de-dup by
+   `--source`, so two different chaos runs / reviewers / environments
+   are required to cross the default threshold of 2.
+3. `uv run chaoschain --yes proposal apply PR-NNNN` — gate-checked.
+   Refused (exit 6) until the threshold of distinct confirmed-in-chaos
+   sources is met. On apply, the card mutates and the proposal moves
+   to `proposals/_applied/` for audit.
+
+`uv run chaoschain proposal list --status open` to see what's pending
+review at any point. Use `proposal reject --reason ...` to archive
+without applying.
+
+When a user pastes "this card is wrong because X" — reach for
+`proposal new` first, not `card add --force`. The exception is admin or
+seed-time corrections to an unreviewed card.
+
 ## Workflow when deduplicating
 
 Two cards are duplicates if their `defect.mechanism` describes the
@@ -86,4 +114,10 @@ uv run chaoschain library chains --max-hops 3
 uv run chaoschain library stats
 uv run chaoschain vocab list                       # controlled vocabulary
 uv run chaoschain vocab show <predicate>           # parse a predicate
+
+# Revising existing cards
+uv run chaoschain proposal new <yaml>
+uv run chaoschain proposal list --status open
+uv run chaoschain proposal endorse PR-NNNN --source <id> --confirmed-in-chaos
+uv run chaoschain --yes proposal apply PR-NNNN
 ```

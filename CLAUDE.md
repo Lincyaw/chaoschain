@@ -86,6 +86,31 @@ cards / tests / lines of code** over more.
 | Candidate chains | `uv run chaoschain library chains --max-hops 3` | Sanity check linking |
 | Card history | `uv run chaoschain card history FC-NNNN` | Inspect change log per card |
 | Card rollback | `uv run chaoschain --yes card rollback FC-NNNN <sha>` | Restore prior version |
+| Open proposal | `uv run chaoschain proposal new <yaml>` | File a change request |
+| Endorse proposal | `uv run chaoschain proposal endorse PR-NNNN --source <id> --confirmed-in-chaos` | Independent corroboration |
+| Apply proposal | `uv run chaoschain --yes proposal apply PR-NNNN` | Gate-checked card mutation |
+
+## Proposals (revising existing knowledge)
+
+Direct `card add / rm / rollback` are admin/seed paths. Once a card is in
+the library, the *agent-facing* path to revise it is the proposal flow:
+
+1. `proposal new <yaml>` — file a change request (`amend` an existing
+   card, propose a `new` one, or `deprecate` one). The proposal is YAML
+   under `proposals/open/`, version-controlled like cards.
+2. `proposal endorse PR-NNNN --source <id> --confirmed-in-chaos` —
+   independent corroboration. Endorsements are de-duplicated by
+   `source`; only those marked `--confirmed-in-chaos` count toward the
+   apply gate.
+3. `proposal apply PR-NNNN` — refused unless the proposal has at least
+   N distinct confirmed-in-chaos endorsements (default 2; configurable
+   via `[proposals].threshold` in `chaoschain.toml` or
+   `CHAOSCHAIN_PROPOSAL_THRESHOLD`). On apply, the card is mutated and
+   the proposal moves to `proposals/_applied/` for audit.
+
+`amend` patch semantics: nested dicts merge; lists *replace* the target's
+list (so reviewers see the post-apply card explicitly). The patch must
+not change a card's `id`. Schema: `src/chaoschain/schemas/proposal.py`.
 
 ## Versioning / snapshots
 

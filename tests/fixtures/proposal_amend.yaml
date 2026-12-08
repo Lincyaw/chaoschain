@@ -1,0 +1,16 @@
+id: PR-0001
+kind: amend
+target: FC-0001
+title: "tighten timescale for connection-leak activation"
+rationale: |
+  Three independent reproductions show activation collapses to seconds
+  under high concurrency, not minutes_to_hours as the seed card claims.
+created_at: "2026-05-07"
+patch:
+  activation:
+    timescale: seconds
+evidence:
+  - source: "chaos-run/2026-05-01/run-42"
+    type: experiment
+    extracted_by: chaos-runner
+    human_reviewed: true

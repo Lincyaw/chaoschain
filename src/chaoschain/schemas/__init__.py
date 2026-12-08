@@ -11,5 +11,14 @@ new entry in the registry.
 
 from .fault_card import SCHEMA_VERSION as FAULT_CARD_SCHEMA_VERSION
 from .fault_card import FaultCard
+from .proposal import PROPOSAL_SCHEMA_VERSION, Endorsement, Proposal, ProposalKind, ProposalStatus
 
-__all__ = ["FAULT_CARD_SCHEMA_VERSION", "FaultCard"]
+__all__ = [
+    "FAULT_CARD_SCHEMA_VERSION",
+    "PROPOSAL_SCHEMA_VERSION",
+    "Endorsement",
+    "FaultCard",
+    "Proposal",
+    "ProposalKind",
+    "ProposalStatus",
+]
